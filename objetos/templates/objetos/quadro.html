@@ -1,15 +1,84 @@
 {% extends "objetos/base.html" %}
 
-{% block head %}<meta http-equiv="refresh" content="60">{% endblock %}
-{% block title %}Quadro{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="60"><script>
+(function () {
+  var campo = document.getElementById("pesquisa");
+  var CHAVE = "quadro-pesquisa";
+
+  function normalizar(texto) {
+    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
+  function filtrar() {
+    var termo = normalizar(campo.value);
+    document.querySelectorAll(".coluna").forEach(function (coluna) {
+      var cards = coluna.querySelectorAll(".card");
+      var visiveis = 0;
+      cards.forEach(function (card) {
+        var mostra = normalizar(card.dataset.busca).indexOf(termo) !== -1;
+        card.hidden = !mostra;
+        if (mostra) visiveis++;
+      });
+      coluna.querySelector(".contador").textContent = visiveis;
+      coluna.querySelector(".sem-resultado").hidden = !(termo && cards.length && !visiveis);
+    });
+    // A página se recarrega sozinha; guarda o termo para não perder a pesquisa.
+    try { sessionStorage.setItem(CHAVE, campo.value); } catch (e) {}
+  }
+
+  try { campo.value = sessionStorage.getItem(CHAVE) || ""; } catch (e) {}
+  campo.addEventListener("input", filtrar);
+  campo.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { campo.value = ""; filtrar(); }
+  });
+  filtrar();
+})();
+</script>
+{% endblock %}
+{% block title %}Quadro<script>
+(function () {
+  var campo = document.getElementById("pesquisa");
+  var CHAVE = "quadro-pesquisa";
+
+  function normalizar(texto) {
+    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
+  function filtrar() {
+    var termo = normalizar(campo.value);
+    document.querySelectorAll(".coluna").forEach(function (coluna) {
+      var cards = coluna.querySelectorAll(".card");
+      var visiveis = 0;
+      cards.forEach(function (card) {
+        var mostra = normalizar(card.dataset.busca).indexOf(termo) !== -1;
+        card.hidden = !mostra;
+        if (mostra) visiveis++;
+      });
+      coluna.querySelector(".contador").textContent = visiveis;
+      coluna.querySelector(".sem-resultado").hidden = !(termo && cards.length && !visiveis);
+    });
+    // A página se recarrega sozinha; guarda o termo para não perder a pesquisa.
+    try { sessionStorage.setItem(CHAVE, campo.value); } catch (e) {}
+  }
+
+  try { campo.value = sessionStorage.getItem(CHAVE) || ""; } catch (e) {}
+  campo.addEventListener("input", filtrar);
+  campo.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { campo.value = ""; filtrar(); }
+  });
+  filtrar();
+})();
+</script>
+{% endblock %}
 
 {% block content %}
+<input type="search" id="pesquisa" class="pesquisa" placeholder="Pesquisar item…" aria-label="Pesquisar item" autocomplete="off">
 <div class="quadro">
   <section class="coluna coluna-indisponivel">
     <h2>Não disponíveis <span class="contador">{{ indisponiveis|length }}</span></h2>
     {% for objeto in indisponiveis %}
       {% with uso=objeto.uso_atual %}
-      <article class="card card-indisponivel">
+      <article class="card card-indisponivel" data-busca="{{ objeto.nome }} {{ objeto.get_categoria_display }}">
         <header>
           <h3>{{ objeto.nome }}</h3>
           <span class="tag">{{ objeto.get_categoria_display }}</span>
@@ -28,13 +97,14 @@
     {% empty %}
       <p class="vazio">Nenhum objeto em uso no momento.</p>
     {% endfor %}
+    <p class="vazio sem-resultado" hidden>Nenhum item encontrado.</p>
   </section>
 
   <section class="coluna coluna-disponivel">
     <h2>Disponíveis <span class="contador">{{ disponiveis|length }}</span></h2>
     {% for objeto in disponiveis %}
       {% with uso=objeto.ultimo_uso %}
-      <article class="card card-disponivel">
+      <article class="card card-disponivel" data-busca="{{ objeto.nome }} {{ objeto.get_categoria_display }}">
         <header>
           <h3>{{ objeto.nome }}</h3>
           <span class="tag">{{ objeto.get_categoria_display }}</span>
@@ -56,7 +126,42 @@
     {% empty %}
       <p class="vazio">Nenhum objeto disponível.</p>
     {% endfor %}
+    <p class="vazio sem-resultado" hidden>Nenhum item encontrado.</p>
   </section>
 </div>
 <p class="rodape">Atualizado em {% now "d/m/Y H:i" %} · a página se atualiza sozinha a cada minuto.</p>
+<script>
+(function () {
+  var campo = document.getElementById("pesquisa");
+  var CHAVE = "quadro-pesquisa";
+
+  function normalizar(texto) {
+    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
+  function filtrar() {
+    var termo = normalizar(campo.value);
+    document.querySelectorAll(".coluna").forEach(function (coluna) {
+      var cards = coluna.querySelectorAll(".card");
+      var visiveis = 0;
+      cards.forEach(function (card) {
+        var mostra = normalizar(card.dataset.busca).indexOf(termo) !== -1;
+        card.hidden = !mostra;
+        if (mostra) visiveis++;
+      });
+      coluna.querySelector(".contador").textContent = visiveis;
+      coluna.querySelector(".sem-resultado").hidden = !(termo && cards.length && !visiveis);
+    });
+    // A página se recarrega sozinha; guarda o termo para não perder a pesquisa.
+    try { sessionStorage.setItem(CHAVE, campo.value); } catch (e) {}
+  }
+
+  try { campo.value = sessionStorage.getItem(CHAVE) || ""; } catch (e) {}
+  campo.addEventListener("input", filtrar);
+  campo.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { campo.value = ""; filtrar(); }
+  });
+  filtrar();
+})();
+</script>
 {% endblock %}

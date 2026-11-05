@@ -31,12 +31,13 @@ class BaseTestCase(TestCase):
 class InventarioTests(TestCase):
     def test_inventario(self):
         ativos = Objeto.objects.filter(ativo=True)
-        self.assertEqual(ativos.count(), 55)
+        self.assertEqual(ativos.count(), 57)
         self.assertEqual(ativos.filter(categoria="camera").count(), 3)
         self.assertEqual(ativos.filter(categoria="carregador").count(), 10)
         self.assertEqual(ativos.filter(categoria="tripe").count(), 8)
         self.assertEqual(ativos.filter(categoria="lapela").count(), 6)
         self.assertTrue(ativos.filter(nome="Drone DJI Air 2S").exists())
+        self.assertEqual(ativos.filter(nome__startswith="Flash YN600EX", categoria="iluminacao").count(), 2)
         self.assertTrue(ativos.filter(nome="Câmera Canon 5D Mark IV 3").exists())
 
     def test_inventario_antigo(self):
@@ -73,8 +74,13 @@ class QuadroTests(BaseTestCase):
     def test_quadro_publico_sem_botoes(self):
         resp = self.client.get(reverse("quadro"))
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(len(resp.context["disponiveis"]), 55)
+        self.assertEqual(len(resp.context["disponiveis"]), 57)
         self.assertNotContains(resp, "Pegar</a>")
+
+    def test_quadro_tem_pesquisa(self):
+        resp = self.client.get(reverse("quadro"))
+        self.assertContains(resp, 'id="pesquisa"')
+        self.assertContains(resp, 'data-busca="Flash YN600EX 1 Iluminação"')
 
     def test_quadro_mostra_quem_esta_com_objeto(self):
         Utilizacao.objects.create(
