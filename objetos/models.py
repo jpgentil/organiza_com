@@ -75,6 +75,40 @@ class Retirante(models.Model):
         return self.nome
 
 
+class Destino(models.Model):
+    class Tipo(models.TextChoices):
+        PREDIO = "predio", "Prédio"
+        EVENTO = "evento", "Evento"
+
+    nome = models.CharField("nome", max_length=100, unique=True)
+    tipo = models.CharField("tipo", max_length=10, choices=Tipo.choices)
+    ativo = models.BooleanField(
+        "ativo", default=True, help_text="Desmarque para tirar o nome da lista sem apagar o histórico."
+    )
+
+    class Meta:
+        verbose_name = "local/evento"
+        verbose_name_plural = "locais e eventos"
+        ordering = ["tipo", "nome"]
+
+    def __str__(self):
+        return self.nome
+
+
+class Kit(models.Model):
+    nome = models.CharField("nome", max_length=100, unique=True)
+    objetos = models.ManyToManyField(Objeto, related_name="kits", verbose_name="itens")
+    ativo = models.BooleanField("ativo", default=True)
+
+    class Meta:
+        verbose_name = "kit"
+        verbose_name_plural = "kits"
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+
 class Utilizacao(models.Model):
     objeto = models.ForeignKey(
         Objeto, on_delete=models.CASCADE, related_name="utilizacoes", verbose_name="objeto"
@@ -93,7 +127,17 @@ class Utilizacao(models.Model):
         related_name="utilizacoes",
         verbose_name="quem pegou",
     )
-    motivo = models.TextField("motivo")
+    destino = models.ForeignKey(
+        Destino,
+        on_delete=models.PROTECT,
+        null=True,
+        related_name="utilizacoes",
+        verbose_name="local/evento",
+    )
+    kit = models.ForeignKey(
+        Kit, on_delete=models.SET_NULL, null=True, blank=True, related_name="utilizacoes", verbose_name="kit"
+    )
+    motivo = models.TextField("motivo", blank=True)
     retirado_em = models.DateTimeField("retirado em", default=timezone.now)
     devolvido_em = models.DateTimeField("devolvido em", null=True, blank=True)
     devolucao_registrada_por = models.ForeignKey(

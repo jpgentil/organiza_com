@@ -14,13 +14,17 @@
       <option value="">Todos que pegaram</option>
       {% for r in retirantes %}<option value="{{ r.pk }}"{% if retirante_id == r.pk|stringformat:"s" %} selected{% endif %}>{{ r.nome }}</option>{% endfor %}
     </select>
+    <select name="destino">
+      <option value="">Todos os locais/eventos</option>
+      {% for d in destinos %}<option value="{{ d.pk }}"{% if destino_id == d.pk|stringformat:"s" %} selected{% endif %}>{{ d.nome }}</option>{% endfor %}
+    </select>
     <button type="submit" class="btn btn-sm">Filtrar</button>
   </form>
 
   <div class="tabela-wrap">
     <table class="tabela">
       <thead>
-        <tr><th>Objeto</th><th>Solicitante</th><th>Quem pegou</th><th>Motivo</th><th>Retirado em</th><th>Devolvido em</th><th>Registrado por</th></tr>
+        <tr><th>Objeto</th><th>Solicitante</th><th>Quem pegou</th><th>Local/evento</th><th>Motivo</th><th>Retirado em</th><th>Devolvido em</th><th>Registrado por</th></tr>
       </thead>
       <tbody>
         {% for uso in pagina %}
@@ -28,7 +32,8 @@
             <td>{{ uso.objeto.nome }}</td>
             <td>{{ uso.solicitante }}</td>
             <td>{{ uso.quem_pegou }}</td>
-            <td>{{ uso.motivo }}</td>
+            <td>{{ uso.destino.nome|default:"—" }}{% if uso.kit %} <span class="tag">{{ uso.kit.nome }}</span>{% endif %}</td>
+            <td>{{ uso.motivo|default:"—" }}</td>
             <td>{{ uso.retirado_em|date:"d/m/Y H:i" }}</td>
             <td>{% if uso.devolvido_em %}{{ uso.devolvido_em|date:"d/m/Y H:i" }}{% else %}<span class="tag tag-uso">em uso</span>{% endif %}</td>
             <td>
@@ -37,7 +42,7 @@
             </td>
           </tr>
         {% empty %}
-          <tr><td colspan="7" class="vazio">Nenhuma utilização registrada.</td></tr>
+          <tr><td colspan="8" class="vazio">Nenhuma utilização registrada.</td></tr>
         {% endfor %}
       </tbody>
     </table>

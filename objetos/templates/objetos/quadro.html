@@ -1,75 +1,7 @@
 {% extends "objetos/base.html" %}
 
-{% block head %}<meta http-equiv="refresh" content="60"><script>
-(function () {
-  var campo = document.getElementById("pesquisa");
-  var CHAVE = "quadro-pesquisa";
-
-  function normalizar(texto) {
-    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  }
-
-  function filtrar() {
-    var termo = normalizar(campo.value);
-    document.querySelectorAll(".coluna").forEach(function (coluna) {
-      var cards = coluna.querySelectorAll(".card");
-      var visiveis = 0;
-      cards.forEach(function (card) {
-        var mostra = normalizar(card.dataset.busca).indexOf(termo) !== -1;
-        card.hidden = !mostra;
-        if (mostra) visiveis++;
-      });
-      coluna.querySelector(".contador").textContent = visiveis;
-      coluna.querySelector(".sem-resultado").hidden = !(termo && cards.length && !visiveis);
-    });
-    // A página se recarrega sozinha; guarda o termo para não perder a pesquisa.
-    try { sessionStorage.setItem(CHAVE, campo.value); } catch (e) {}
-  }
-
-  try { campo.value = sessionStorage.getItem(CHAVE) || ""; } catch (e) {}
-  campo.addEventListener("input", filtrar);
-  campo.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { campo.value = ""; filtrar(); }
-  });
-  filtrar();
-})();
-</script>
-{% endblock %}
-{% block title %}Quadro<script>
-(function () {
-  var campo = document.getElementById("pesquisa");
-  var CHAVE = "quadro-pesquisa";
-
-  function normalizar(texto) {
-    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  }
-
-  function filtrar() {
-    var termo = normalizar(campo.value);
-    document.querySelectorAll(".coluna").forEach(function (coluna) {
-      var cards = coluna.querySelectorAll(".card");
-      var visiveis = 0;
-      cards.forEach(function (card) {
-        var mostra = normalizar(card.dataset.busca).indexOf(termo) !== -1;
-        card.hidden = !mostra;
-        if (mostra) visiveis++;
-      });
-      coluna.querySelector(".contador").textContent = visiveis;
-      coluna.querySelector(".sem-resultado").hidden = !(termo && cards.length && !visiveis);
-    });
-    // A página se recarrega sozinha; guarda o termo para não perder a pesquisa.
-    try { sessionStorage.setItem(CHAVE, campo.value); } catch (e) {}
-  }
-
-  try { campo.value = sessionStorage.getItem(CHAVE) || ""; } catch (e) {}
-  campo.addEventListener("input", filtrar);
-  campo.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { campo.value = ""; filtrar(); }
-  });
-  filtrar();
-})();
-</script>
-{% endblock %}
+{% block head %}<noscript><meta http-equiv="refresh" content="60"></noscript>{% endblock %}
+{% block title %}Quadro{% endblock %}
 
 {% block content %}
 <input type="search" id="pesquisa" class="pesquisa" placeholder="Pesquisar item…" aria-label="Pesquisar item" autocomplete="off">
@@ -78,7 +10,7 @@
     <h2>Não disponíveis <span class="contador">{{ indisponiveis|length }}</span></h2>
     {% for objeto in indisponiveis %}
       {% with uso=objeto.uso_atual %}
-      <article class="card card-indisponivel" data-busca="{{ objeto.nome }} {{ objeto.get_categoria_display }}">
+      <article class="card card-indisponivel" data-busca="{{ objeto.nome }} {{ objeto.get_categoria_display }} {{ uso.destino.nome }}">
         <header>
           <h3>{{ objeto.nome }}</h3>
           <span class="tag">{{ objeto.get_categoria_display }}</span>
@@ -86,8 +18,9 @@
         <dl>
           <dt>Com</dt><dd>{{ uso.quem_pegou }}</dd>
           <dt>Solicitante</dt><dd>{{ uso.solicitante }}</dd>
+          {% if uso.destino %}<dt>Local/evento</dt><dd>{{ uso.destino.nome }}</dd>{% endif %}
           <dt>Desde</dt><dd>{{ uso.retirado_em|date:"d/m/Y H:i" }}</dd>
-          <dt>Motivo</dt><dd>{{ uso.motivo }}</dd>
+          {% if uso.motivo %}<dt>Motivo</dt><dd>{{ uso.motivo }}</dd>{% endif %}
         </dl>
         {% if user.is_staff %}
           <a class="btn btn-devolver" href="{% url 'devolver' objeto.pk %}">Devolver</a>
@@ -106,14 +39,19 @@
       {% with uso=objeto.ultimo_uso %}
       <article class="card card-disponivel" data-busca="{{ objeto.nome }} {{ objeto.get_categoria_display }}">
         <header>
-          <h3>{{ objeto.nome }}</h3>
+          {% if user.is_staff %}
+            <label class="selecionar"><input type="checkbox" name="objetos" value="{{ objeto.pk }}" form="entrega-varios"> <h3>{{ objeto.nome }}</h3></label>
+          {% else %}
+            <h3>{{ objeto.nome }}</h3>
+          {% endif %}
           <span class="tag">{{ objeto.get_categoria_display }}</span>
         </header>
         {% if uso %}
           <dl>
             <dt>Último uso</dt><dd>{{ uso.quem_pegou }}</dd>
             <dt>Quando</dt><dd>{{ uso.retirado_em|date:"d/m/Y H:i" }} – {{ uso.devolvido_em|date:"d/m/Y H:i" }}</dd>
-            <dt>Motivo</dt><dd>{{ uso.motivo }}</dd>
+            {% if uso.destino %}<dt>Local/evento</dt><dd>{{ uso.destino.nome }}</dd>{% endif %}
+            {% if uso.motivo %}<dt>Motivo</dt><dd>{{ uso.motivo }}</dd>{% endif %}
           </dl>
         {% else %}
           <p class="sem-uso">Ainda não foi utilizado.</p>
@@ -129,6 +67,13 @@
     <p class="vazio sem-resultado" hidden>Nenhum item encontrado.</p>
   </section>
 </div>
+{% if user.is_staff %}
+<form id="entrega-varios" method="get" action="{% url 'entregar' %}" class="barra-selecao" hidden>
+  <span><strong class="qtd-selecionados">0</strong> selecionado(s)</span>
+  <button type="button" class="btn btn-sm btn-secundario limpar-selecao">Limpar</button>
+  <button type="submit" class="btn btn-sm btn-pegar">Entregar selecionados</button>
+</form>
+{% endif %}
 <p class="rodape">Atualizado em {% now "d/m/Y H:i" %} · a página se atualiza sozinha a cada minuto.</p>
 <script>
 (function () {
@@ -162,6 +107,30 @@
     if (e.key === "Escape") { campo.value = ""; filtrar(); }
   });
   filtrar();
+
+  // Seleção de vários itens para entregar de uma vez.
+  var barra = document.getElementById("entrega-varios");
+  if (barra) {
+    var marcados = function () { return document.querySelectorAll('input[form="entrega-varios"]:checked'); };
+    var atualizar = function () {
+      var n = marcados().length;
+      barra.hidden = n === 0;
+      barra.querySelector(".qtd-selecionados").textContent = n;
+    };
+    document.addEventListener("change", function (e) {
+      if (e.target.matches('input[form="entrega-varios"]')) atualizar();
+    });
+    barra.querySelector(".limpar-selecao").addEventListener("click", function () {
+      marcados().forEach(function (c) { c.checked = false; });
+      atualizar();
+    });
+    atualizar();
+  }
+
+  // Atualiza o quadro a cada minuto, exceto no meio de uma seleção.
+  setInterval(function () {
+    if (!document.querySelector('input[form="entrega-varios"]:checked')) location.reload();
+  }, 60000);
 })();
 </script>
 {% endblock %}

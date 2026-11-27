@@ -1,0 +1,26 @@
+{% extends "objetos/base.html" %}
+
+{% block title %}{% if kit %}Entregar {{ kit.nome }}{% else %}Entregar itens{% endif %}{% endblock %}
+
+{% block content %}
+<div class="painel painel-medio">
+  <h1>{% if kit %}Entregar kit “{{ kit.nome }}”{% else %}Registrar entrega de itens{% endif %}</h1>
+  <p class="sub">Confira os itens marcados. Você pode marcar ou desmarcar qualquer item disponível antes de confirmar.</p>
+  {% if indisponiveis %}
+    <div class="msg msg-error">
+      <strong>Não disponíveis agora (ficam de fora):</strong>
+      <ul class="lista-simples">
+        {% for objeto in indisponiveis %}<li>{{ objeto.nome }} — com {{ objeto.uso_atual.quem_pegou }}</li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {% include "objetos/_campos.html" %}
+    <div class="acoes">
+      <a class="btn btn-secundario" href="{% if kit %}{% url 'kits' %}{% else %}{% url 'quadro' %}{% endif %}">Cancelar</a>
+      <button type="submit" class="btn btn-pegar">Confirmar entrega</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

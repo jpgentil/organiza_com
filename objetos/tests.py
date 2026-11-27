@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .forms import FORMATO_DATA_HORA
-from .models import Objeto, Retirante, Utilizacao
+from .models import Destino, Kit, Objeto, Retirante, Utilizacao
 
 
 def data_hora(momento):
@@ -21,6 +21,7 @@ class BaseTestCase(TestCase):
         self.tripe = Objeto.objects.get(nome="Tripé de celular com suporte 1")
         self.matheus = Retirante.objects.get(nome="Matheus")
         self.sandro = Retirante.objects.get(nome="Sandro")
+        self.esdep = Destino.objects.get(nome="ESDEP")
 
     def usar(self, retirante, **kwargs):
         return Utilizacao.objects.create(
@@ -114,7 +115,7 @@ class PegarDevolverTests(BaseTestCase):
         self.client.force_login(self.user)
         resp = self.client.post(
             reverse("pegar", args=[self.tripe.pk]),
-            {"retirado_por": self.matheus.pk, "retirado_em": data_hora(timezone.now()), "motivo": "y"},
+            {"destino": self.esdep.pk, "retirado_por": self.matheus.pk, "retirado_em": data_hora(timezone.now()), "motivo": "y"},
         )
         self.assertEqual(resp.status_code, 302)
         self.assertTrue(self.tripe.disponivel)
@@ -128,7 +129,7 @@ class PegarDevolverTests(BaseTestCase):
         retirada = timezone.now() - timedelta(hours=3)
         self.client.post(
             reverse("pegar", args=[self.tripe.pk]),
-            {"retirado_por": self.matheus.pk, "retirado_em": data_hora(retirada), "motivo": "Gravação"},
+            {"destino": self.esdep.pk, "retirado_por": self.matheus.pk, "retirado_em": data_hora(retirada), "motivo": "Gravação"},
         )
         uso = self.tripe.uso_atual
         self.assertEqual(
@@ -152,7 +153,7 @@ class PegarDevolverTests(BaseTestCase):
         self.assertNotContains(self.client.get(reverse("pegar", args=[self.tripe.pk])), 'name="solicitante"')
         self.client.post(
             reverse("pegar", args=[self.tripe.pk]),
-            {"solicitante": "Outra Pessoa", "retirado_por": self.matheus.pk, "retirado_em": data_hora(timezone.now()), "motivo": "y"},
+            {"solicitante": "Outra Pessoa", "destino": self.esdep.pk, "retirado_por": self.matheus.pk, "retirado_em": data_hora(timezone.now()), "motivo": "y"},
         )
         self.assertEqual(self.tripe.uso_atual.solicitante, "Ana Lima")
 
@@ -200,7 +201,7 @@ class PegarDevolverTests(BaseTestCase):
         self.client.force_login(self.admin)
         self.client.post(
             reverse("pegar", args=[self.tripe.pk]),
-            {"retirado_por": self.matheus.pk, "retirado_em": data_hora(timezone.now()), "motivo": "y"},
+            {"destino": self.esdep.pk, "retirado_por": self.matheus.pk, "retirado_em": data_hora(timezone.now()), "motivo": "y"},
         )
         self.assertEqual(Utilizacao.objects.filter(devolvido_em__isnull=True).count(), 1)
         self.assertEqual(self.tripe.uso_atual.retirado_por, self.sandro)
@@ -218,6 +219,120 @@ class PegarDevolverTests(BaseTestCase):
         self.client.force_login(self.user)
         resp = self.client.get(reverse("historico"), {"retirante": self.matheus.pk})
         self.assertEqual([u.retirado_por for u in resp.context["pagina"]], [self.matheus])
+
+
+class DestinoTests(BaseTestCase):
+    def dados(self, **extra):
+        return {"destino": self.esdep.pk, "retirado_por": self.matheus.pk, "retirado_em": data_hora(timezone.now()), **extra}
+
+    def test_destinos_iniciais(self):
+        self.assertEqual(Destino.objects.filter(tipo="predio").count(), 6)
+        self.assertEqual(Destino.objects.filter(tipo="evento").count(), 6)
+        self.assertTrue(Destino.objects.filter(nome="Corrida da Defensoria", tipo="evento").exists())
+
+    def test_pegar_exige_destino_e_motivo_e_opcional(self):
+        self.client.force_login(self.admin)
+        url = reverse("pegar", args=[self.tripe.pk])
+        resposta = self.client.get(url)
+        self.assertContains(resposta, '<optgroup label="Prédios">')
+        self.assertContains(resposta, '<optgroup label="Eventos">')
+
+        resposta = self.client.post(url, self.dados(destino=""))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertTrue(self.tripe.disponivel)
+
+        self.client.post(url, self.dados())
+        uso = self.tripe.uso_atual
+        self.assertEqual((uso.destino, uso.motivo), (self.esdep, ""))
+        self.assertContains(self.client.get(reverse("quadro")), "ESDEP")
+
+    def test_destino_inativo_nao_aparece(self):
+        self.esdep.ativo = False
+        self.esdep.save()
+        self.client.force_login(self.admin)
+        self.assertNotContains(self.client.get(reverse("pegar", args=[self.tripe.pk])), ">ESDEP<")
+
+    def test_historico_filtra_por_destino(self):
+        corrida = Destino.objects.get(nome="Corrida da Defensoria")
+        self.usar(self.matheus, destino=corrida, devolvido_em=timezone.now())
+        self.usar(self.sandro, destino=self.esdep)
+        self.client.force_login(self.user)
+        resposta = self.client.get(reverse("historico"), {"destino": corrida.pk})
+        self.assertEqual([u.retirado_por for u in resposta.context["pagina"]], [self.matheus])
+
+
+class EntregaVariosTests(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.camera = Objeto.objects.get(nome="Câmera Canon 5D Mark IV 3")
+        self.drone = Objeto.objects.get(nome="Drone DJI Air 2S")
+        self.kit = Kit.objects.create(nome="Kit Casamento")
+        self.kit.objetos.set([self.tripe, self.camera, self.drone])
+
+    def dados(self, objetos, **extra):
+        return {
+            "objetos": [o.pk for o in objetos], "destino": self.esdep.pk, "retirado_por": self.matheus.pk,
+            "retirado_em": data_hora(timezone.now()), **extra,
+        }
+
+    def test_utilizador_comum_sem_acesso(self):
+        self.client.force_login(self.user)
+        for url in [reverse("entregar"), reverse("kits"), reverse("kit_criar"), reverse("kit_editar", args=[self.kit.pk])]:
+            self.assertEqual(self.client.get(url).status_code, 302, url)
+
+    def test_entrega_varios_itens(self):
+        self.client.force_login(self.admin)
+        resposta = self.client.get(reverse("entregar"), {"objetos": [self.tripe.pk, self.camera.pk]})
+        self.assertEqual(set(resposta.context["form"].initial["objetos"]), {self.tripe.pk, self.camera.pk})
+
+        self.client.post(reverse("entregar"), self.dados([self.tripe, self.camera]))
+        usos = Utilizacao.objects.filter(devolvido_em__isnull=True)
+        self.assertEqual({u.objeto for u in usos}, {self.tripe, self.camera})
+        self.assertTrue(all(u.destino == self.esdep and u.kit is None for u in usos))
+
+    def test_entrega_exige_ao_menos_um_item(self):
+        self.client.force_login(self.admin)
+        resposta = self.client.post(reverse("entregar"), self.dados([]))
+        self.assertContains(resposta, "Selecione pelo menos um item.")
+
+    def test_item_em_uso_invalida_toda_entrega(self):
+        self.usar(self.sandro)
+        self.client.force_login(self.admin)
+        resposta = self.client.post(reverse("entregar"), self.dados([self.tripe, self.camera]))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertFalse(Utilizacao.objects.filter(objeto=self.camera).exists())
+
+    def test_kit_marca_so_os_disponiveis(self):
+        self.usar(self.sandro)
+        self.client.force_login(self.admin)
+        resposta = self.client.get(reverse("entregar"), {"kit": self.kit.pk})
+        self.assertEqual(set(resposta.context["form"].initial["objetos"]), {self.camera.pk, self.drone.pk})
+        self.assertEqual(resposta.context["indisponiveis"], [self.tripe])
+        self.assertContains(resposta, "com Sandro")
+
+        self.client.post(reverse("entregar"), self.dados([self.camera], kit=self.kit.pk))
+        uso = self.camera.uso_atual
+        self.assertEqual(uso.kit, self.kit)
+        self.assertTrue(self.drone.disponivel)
+
+    def test_cria_e_edita_kit(self):
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("kits")), "3 de 3 disponíveis")
+        self.client.post(reverse("kit_criar"), {"nome": "Kit Corrida", "objetos": [self.drone.pk], "ativo": "on"})
+        novo = Kit.objects.get(nome="Kit Corrida")
+        self.assertEqual(list(novo.objetos.all()), [self.drone])
+
+        self.client.post(reverse("kit_editar", args=[novo.pk]), {"nome": "Kit Corrida", "objetos": [self.drone.pk, self.camera.pk]})
+        novo.refresh_from_db()
+        self.assertFalse(novo.ativo)
+        self.assertEqual(novo.objetos.count(), 2)
+
+    def test_quadro_tem_selecao_para_admin(self):
+        self.assertNotContains(self.client.get(reverse("quadro")), 'id="entrega-varios"')
+        self.client.force_login(self.admin)
+        resposta = self.client.get(reverse("quadro"))
+        self.assertContains(resposta, 'value="%d" form="entrega-varios"' % self.drone.pk)
+        self.assertContains(resposta, 'href="/kits/"')
 
 
 class GestaoUsuariosTests(BaseTestCase):

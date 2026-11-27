@@ -1,7 +1,11 @@
 {% if form.non_field_errors %}<div class="msg msg-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
-{% for campo in form %}
-  <div class="campo{% if campo.field.widget.input_type == 'checkbox' %} campo-check{% endif %}{% if campo.errors %} campo-erro{% endif %}">
-    {% if campo.field.widget.input_type == 'checkbox' %}
+{% for oculto in form.hidden_fields %}{{ oculto }}{% endfor %}
+{% for campo in form.visible_fields %}
+  <div class="campo{% if campo.field.widget.input_type == 'checkbox' and not campo.field.widget.allow_multiple_selected %} campo-check{% endif %}{% if campo.errors %} campo-erro{% endif %}">
+    {% if campo.widget_type == 'checkboxselectmultiple' %}
+      <span class="rotulo">{{ campo.label }}</span>
+      <div class="lista-itens">{{ campo }}</div>
+    {% elif campo.field.widget.input_type == 'checkbox' %}
       <label>{{ campo }} {{ campo.label }}</label>
     {% else %}
       <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>

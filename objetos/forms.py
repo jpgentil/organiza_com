@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
 
-from .models import Retirante
+from .models import Destino, Kit, Objeto, Retirante
 
 FORMATO_DATA_HORA = "%Y-%m-%dT%H:%M"
 
@@ -31,7 +31,17 @@ class LoginForm(AuthenticationForm):
     manter_conectado = forms.BooleanField(label="Manter conectado", required=False)
 
 
+def opcoes_destino():
+    """Opções do select de locais/eventos agrupadas em Prédios e Eventos."""
+    grupos = {Destino.Tipo.PREDIO: [], Destino.Tipo.EVENTO: []}
+    for destino in Destino.objects.filter(ativo=True):
+        grupos[destino.tipo].append((destino.pk, destino.nome))
+    rotulos = {Destino.Tipo.PREDIO: "Prédios", Destino.Tipo.EVENTO: "Eventos"}
+    return [("", "Selecione…")] + [(rotulos[t], opcoes) for t, opcoes in grupos.items() if opcoes]
+
+
 class PegarForm(forms.Form):
+    destino = forms.ModelChoiceField(label="Local/evento", queryset=Destino.objects.filter(ativo=True))
     retirado_por = forms.ModelChoiceField(
         label="Quem pegou",
         queryset=Retirante.objects.filter(ativo=True),
@@ -39,13 +49,54 @@ class PegarForm(forms.Form):
     )
     retirado_em = campo_data_hora("Horário da retirada")
     motivo = forms.CharField(
-        label="Motivo",
+        label="Motivo (opcional)",
+        required=False,
         widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Ex.: cobertura do evento X no auditório"}),
         max_length=500,
     )
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["destino"].choices = opcoes_destino()
+
     def clean_retirado_em(self):
         return validar_nao_futuro(self.cleaned_data["retirado_em"])
+
+
+def opcoes_por_categoria(objetos):
+    """Opções de checkbox de objetos agrupadas por categoria."""
+    grupos = {}
+    for objeto in objetos:
+        grupos.setdefault(objeto.get_categoria_display(), []).append((objeto.pk, objeto.nome))
+    return list(grupos.items())
+
+
+class EntregaForm(PegarForm):
+    def __init__(self, *args, disponiveis, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["objetos"] = forms.ModelMultipleChoiceField(
+            label="Itens",
+            queryset=Objeto.objects.filter(pk__in=[o.pk for o in disponiveis]),
+            widget=forms.CheckboxSelectMultiple,
+            error_messages={"required": "Selecione pelo menos um item."},
+        )
+        self.fields["objetos"].choices = opcoes_por_categoria(disponiveis)
+        self.fields["kit"] = forms.ModelChoiceField(
+            queryset=Kit.objects.filter(ativo=True), required=False, widget=forms.HiddenInput
+        )
+        self.order_fields(["objetos", "destino", "retirado_por", "retirado_em", "motivo"])
+
+
+class KitForm(forms.ModelForm):
+    class Meta:
+        model = Kit
+        fields = ["nome", "objetos", "ativo"]
+        widgets = {"objetos": forms.CheckboxSelectMultiple}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["objetos"].queryset = Objeto.objects.filter(ativo=True)
+        self.fields["objetos"].choices = opcoes_por_categoria(self.fields["objetos"].queryset)
 
 
 class DevolverForm(forms.Form):

@@ -1,12 +1,12 @@
 from django.contrib import admin
 
-from .models import Objeto, Retirante, Utilizacao
+from .models import Destino, Kit, Objeto, Retirante, Utilizacao
 
 
 class UtilizacaoInline(admin.TabularInline):
     model = Utilizacao
     extra = 0
-    fields = ["solicitante", "retirado_por", "motivo", "retirado_em", "devolvido_em", "usuario", "devolucao_registrada_por"]
+    fields = ["solicitante", "retirado_por", "destino", "motivo", "retirado_em", "devolvido_em", "usuario", "devolucao_registrada_por"]
     ordering = ["-retirado_em"]
 
 
@@ -30,10 +30,26 @@ class RetiranteAdmin(admin.ModelAdmin):
     search_fields = ["nome"]
 
 
+@admin.register(Destino)
+class DestinoAdmin(admin.ModelAdmin):
+    list_display = ["nome", "tipo", "ativo"]
+    list_editable = ["ativo"]
+    list_filter = ["tipo", "ativo"]
+    search_fields = ["nome"]
+
+
+@admin.register(Kit)
+class KitAdmin(admin.ModelAdmin):
+    list_display = ["nome", "ativo"]
+    list_editable = ["ativo"]
+    search_fields = ["nome"]
+    filter_horizontal = ["objetos"]
+
+
 @admin.register(Utilizacao)
 class UtilizacaoAdmin(admin.ModelAdmin):
-    list_display = ["objeto", "solicitante", "retirado_por", "motivo", "retirado_em", "devolvido_em", "usuario"]
-    list_filter = ["objeto__categoria", "objeto", "retirado_por"]
-    search_fields = ["objeto__nome", "solicitante", "retirado_por__nome", "usuario__username", "usuario__first_name", "motivo"]
+    list_display = ["objeto", "solicitante", "retirado_por", "destino", "motivo", "retirado_em", "devolvido_em", "usuario"]
+    list_filter = ["destino", "kit", "objeto__categoria", "objeto", "retirado_por"]
+    search_fields = ["objeto__nome", "solicitante", "retirado_por__nome", "usuario__username", "usuario__first_name", "motivo", "destino__nome"]
     date_hierarchy = "retirado_em"
-    list_select_related = ["objeto", "retirado_por", "usuario"]
+    list_select_related = ["objeto", "retirado_por", "destino", "usuario"]

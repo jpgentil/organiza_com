@@ -19,6 +19,7 @@
         {% if user.is_authenticated %}
           <a href="{% url 'historico' %}">Histórico</a>
           {% if user.is_staff %}
+            <a href="{% url 'kits' %}">Kits</a>
             <a href="{% url 'usuarios' %}">Usuários</a>
             <a href="{% url 'admin:index' %}">Admin</a>
           {% endif %}

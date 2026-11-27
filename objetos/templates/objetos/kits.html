@@ -1,0 +1,41 @@
+{% extends "objetos/base.html" %}
+
+{% block title %}Kits{% endblock %}
+
+{% block content %}
+<div class="painel">
+  <div class="titulo-acao">
+    <h1>Kits</h1>
+    <a class="btn" href="{% url 'kit_criar' %}">+ Novo kit</a>
+  </div>
+  <div class="kits">
+    {% for kit in kits %}
+      <article class="card kit{% if not kit.ativo %} inativo{% endif %}">
+        <header>
+          <h3>{{ kit.nome }}</h3>
+          {% if kit.ativo %}
+            <span class="tag{% if kit.disponiveis < kit.itens|length %} tag-uso{% endif %}">{{ kit.disponiveis }} de {{ kit.itens|length }} disponíveis</span>
+          {% else %}
+            <span class="tag">Inativo</span>
+          {% endif %}
+        </header>
+        <ul class="lista-simples">
+          {% for objeto in kit.itens %}
+            <li{% if not objeto.disponivel %} class="em-uso"{% endif %}>{{ objeto.nome }}{% if not objeto.disponivel %} <small>(com {{ objeto.uso_atual.quem_pegou }})</small>{% endif %}</li>
+          {% empty %}
+            <li class="sem-uso">Nenhum item.</li>
+          {% endfor %}
+        </ul>
+        <div class="acoes">
+          <a class="btn btn-sm btn-secundario" href="{% url 'kit_editar' kit.pk %}">Editar</a>
+          {% if kit.ativo and kit.disponiveis %}
+            <a class="btn btn-sm btn-pegar" href="{% url 'entregar' %}?kit={{ kit.pk }}">Entregar kit</a>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <p class="vazio">Nenhum kit cadastrado. Crie um para entregar vários itens de uma vez.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
