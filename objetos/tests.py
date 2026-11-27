@@ -246,6 +246,20 @@ class DestinoTests(BaseTestCase):
         self.assertEqual((uso.destino, uso.motivo), (self.esdep, ""))
         self.assertContains(self.client.get(reverse("quadro")), "ESDEP")
 
+    def test_outro_exige_motivo_e_fica_no_fim(self):
+        outro = Destino.objects.get(nome="Outro", tipo="outro")
+        self.client.force_login(self.admin)
+        url = reverse("pegar", args=[self.tripe.pk])
+        html = self.client.get(url).content.decode()
+        self.assertGreater(html.index(f'value="{outro.pk}"'), html.index("</optgroup>", html.index('label="Eventos"')))
+
+        resposta = self.client.post(url, self.dados(destino=outro.pk, motivo="  "))
+        self.assertContains(resposta, "Descreva no motivo qual é o local/evento.")
+        self.assertTrue(self.tripe.disponivel)
+
+        self.client.post(url, self.dados(destino=outro.pk, motivo="Fórum de Caracaraí"))
+        self.assertEqual(self.tripe.uso_atual.motivo, "Fórum de Caracaraí")
+
     def test_destino_inativo_nao_aparece(self):
         self.esdep.ativo = False
         self.esdep.save()

@@ -33,11 +33,13 @@ class LoginForm(AuthenticationForm):
 
 def opcoes_destino():
     """Opções do select de locais/eventos agrupadas em Prédios e Eventos."""
-    grupos = {Destino.Tipo.PREDIO: [], Destino.Tipo.EVENTO: []}
+    grupos = {Destino.Tipo.PREDIO: [], Destino.Tipo.EVENTO: [], Destino.Tipo.OUTRO: []}
     for destino in Destino.objects.filter(ativo=True):
         grupos[destino.tipo].append((destino.pk, destino.nome))
     rotulos = {Destino.Tipo.PREDIO: "Prédios", Destino.Tipo.EVENTO: "Eventos"}
-    return [("", "Selecione…")] + [(rotulos[t], opcoes) for t, opcoes in grupos.items() if opcoes]
+    opcoes = [("", "Selecione…")] + [(rotulos[t], grupos[t]) for t in rotulos if grupos[t]]
+    # "Outro" fica solto no fim da lista, fora dos grupos.
+    return opcoes + grupos[Destino.Tipo.OUTRO]
 
 
 class PegarForm(forms.Form):
@@ -49,8 +51,9 @@ class PegarForm(forms.Form):
     )
     retirado_em = campo_data_hora("Horário da retirada")
     motivo = forms.CharField(
-        label="Motivo (opcional)",
+        label="Motivo",
         required=False,
+        help_text="Opcional, exceto quando o local/evento for “Outro”: nesse caso, descreva o local aqui.",
         widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Ex.: cobertura do evento X no auditório"}),
         max_length=500,
     )
@@ -61,6 +64,13 @@ class PegarForm(forms.Form):
 
     def clean_retirado_em(self):
         return validar_nao_futuro(self.cleaned_data["retirado_em"])
+
+    def clean(self):
+        cleaned = super().clean()
+        destino = cleaned.get("destino")
+        if destino and destino.tipo == Destino.Tipo.OUTRO and not cleaned.get("motivo"):
+            self.add_error("motivo", "Descreva no motivo qual é o local/evento.")
+        return cleaned
 
 
 def opcoes_por_categoria(objetos):

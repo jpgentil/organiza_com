@@ -79,6 +79,7 @@ class Destino(models.Model):
     class Tipo(models.TextChoices):
         PREDIO = "predio", "Prédio"
         EVENTO = "evento", "Evento"
+        OUTRO = "outro", "Outro (especificar no motivo)"
 
     nome = models.CharField("nome", max_length=100, unique=True)
     tipo = models.CharField("tipo", max_length=10, choices=Tipo.choices)
