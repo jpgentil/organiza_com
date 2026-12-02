@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from .forms import DevolverForm, EntregaForm, KitForm, LoginForm, PegarForm, UsuarioCriarForm, UsuarioEditarForm
-from .models import Destino, Kit, Objeto, Retirante, Utilizacao
+from .models import Destino, Estado, Kit, Objeto, Retirante, Utilizacao
 
 admin_required = user_passes_test(lambda u: u.is_active and u.is_staff)
 
@@ -128,7 +128,7 @@ def devolver(request, pk):
         return redirect("quadro")
 
     form = DevolverForm(
-        request.POST or None, retirado_em=uso.retirado_em, initial={"estado_devolucao": uso.estado_retirada}
+        request.POST or None, retirado_em=uso.retirado_em, initial={"estado_devolucao": uso.estado_retirada or Estado.BOM}
     )
     if request.method == "POST" and form.is_valid():
         for campo, valor in form.cleaned_data.items():

@@ -1,0 +1,18 @@
+<script>
+  // Mostra a observação só quando o estado não é “Bom” (ou já tem texto/erro).
+  (function () {
+    function sincronizar(nome) {
+      var marcado = document.querySelector('input[name="' + nome + '"]:checked');
+      var obs = document.querySelector('[name="' + nome.replace("estado_", "obs_") + '"]');
+      var caixa = obs && obs.closest(".campo-obs");
+      if (!caixa || caixa.classList.contains("campo-erro")) return;
+      caixa.hidden = (!marcado || marcado.value === "bom") && !obs.value.trim();
+    }
+    var nomes = {};
+    document.querySelectorAll('input[type=radio][name^="estado_"]').forEach(function (radio) {
+      nomes[radio.name] = true;
+      radio.addEventListener("change", function () { sincronizar(radio.name); });
+    });
+    Object.keys(nomes).forEach(sincronizar);
+  })();
+</script>

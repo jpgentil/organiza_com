@@ -1,0 +1,12 @@
+<fieldset class="grupo-estado">
+  <legend>{{ campo.label }}</legend>
+  <div class="opcoes-estado">
+    {% for opcao in campo %}
+      <label class="opcao-estado opcao-{{ opcao.data.value }}">
+        <input type="radio" name="{{ opcao.data.name }}" value="{{ opcao.data.value }}"{% if opcao.data.selected %} checked{% endif %}>
+        <span>{{ opcao.choice_label }}</span>
+      </label>
+    {% endfor %}
+  </div>
+  {% for erro in campo.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+</fieldset>

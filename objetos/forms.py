@@ -50,7 +50,9 @@ def opcoes_retirante():
 
 
 def campo_estado(label):
-    return forms.ChoiceField(label=label, choices=[("", "Selecione…")] + Estado.choices)
+    return forms.ChoiceField(
+        label=label, choices=Estado.choices, initial=Estado.BOM, widget=forms.RadioSelect(attrs={"class": "radio-estado"})
+    )
 
 
 def campo_obs(label="Observação sobre o estado"):

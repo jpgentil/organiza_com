@@ -373,6 +373,20 @@ class EstadoEOutroTests(EntregaBase):
         self.assertEqual((uso.estado_retirada, uso.obs_retirada), ("avarias", "Tela riscada"))
         self.assertContains(self.client.get(reverse("historico")), "Tela riscada")
 
+    def test_estado_so_aparece_nos_itens_marcados(self):
+        self.client.force_login(self.admin)
+        html = self.client.get(reverse("entregar"), {"kit": self.kit.pk}).content.decode()
+
+        def bloco(objeto):
+            inicio = html.index(f'value="{objeto.pk}"', html.index('class="item'))
+            return html[inicio:html.index('class="item-estado"', inicio) + 40]
+
+        marcado = Objeto.objects.get(nome="Câmera Canon 5D Mark IV 3")
+        nao_marcado = Objeto.objects.exclude(kits=self.kit).filter(ativo=True).first()
+        self.assertNotIn("hidden", bloco(marcado))
+        self.assertIn("hidden", bloco(nao_marcado))
+        self.assertIn(f'name="estado_{marcado.pk}" value="bom" checked', html)
+
     def test_item_marcado_exige_estado_e_obs_se_nao_for_bom(self):
         self.client.force_login(self.admin)
         resposta = self.client.post(reverse("entregar"), self.dados([self.tripe], **{f"estado_{self.tripe.pk}": ""}))
