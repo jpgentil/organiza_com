@@ -94,19 +94,25 @@ def entregar(request):
         initial={"objetos": [o.pk for o in disponiveis if o.pk in pedidos], "kit": kit},
     )
     if request.method == "POST" and form.is_valid():
-        dados = dict(form.cleaned_data)
-        itens = list(dados.pop("objetos"))
+        dados = form.dados_entrega()
+        itens = list(form.cleaned_data["objetos"])
         try:
             with transaction.atomic():
                 for objeto in itens:
-                    Utilizacao.objects.create(
-                        objeto=objeto, usuario=request.user, solicitante=nome_usuario(request.user), **dados
+                    estado, obs = form.estado_de(objeto)
+                    uso = Utilizacao.objects.create(
+                        objeto=objeto,
+                        usuario=request.user,
+                        solicitante=nome_usuario(request.user),
+                        estado_retirada=estado,
+                        obs_retirada=obs,
+                        **dados,
                     )
         except IntegrityError:
             messages.error(request, "Algum dos itens acabou de ser entregue por outra pessoa. Nada foi registrado.")
         else:
             quantidade = f"{len(itens)} itens" if len(itens) > 1 else f"“{itens[0]}”"
-            messages.success(request, f"Entrega de {quantidade} para {dados['retirado_por']} registrada.")
+            messages.success(request, f"Entrega de {quantidade} para {uso.quem_pegou} registrada.")
         return redirect("quadro")
 
     indisponiveis = [o for o in objetos if o.pk in pedidos and not o.disponivel]
@@ -121,11 +127,14 @@ def devolver(request, pk):
         messages.info(request, f"“{objeto}” já estava disponível.")
         return redirect("quadro")
 
-    form = DevolverForm(request.POST or None, retirado_em=uso.retirado_em)
+    form = DevolverForm(
+        request.POST or None, retirado_em=uso.retirado_em, initial={"estado_devolucao": uso.estado_retirada}
+    )
     if request.method == "POST" and form.is_valid():
-        uso.devolvido_em = form.cleaned_data["devolvido_em"]
+        for campo, valor in form.cleaned_data.items():
+            setattr(uso, campo, valor)
         uso.devolucao_registrada_por = request.user
-        uso.save(update_fields=["devolvido_em", "devolucao_registrada_por"])
+        uso.save(update_fields=[*form.cleaned_data, "devolucao_registrada_por"])
         messages.success(request, f"Devolução de “{objeto}” registrada.")
         return redirect("quadro")
 
@@ -135,7 +144,7 @@ def devolver(request, pk):
 @login_required
 def historico(request):
     usos = Utilizacao.objects.select_related(
-        "objeto", "usuario", "retirado_por", "destino", "devolucao_registrada_por"
+        "objeto", "usuario", "retirado_por", "destino", "kit", "devolucao_registrada_por"
     )
     objeto_id = request.GET.get("objeto") or ""
     retirante_id = request.GET.get("retirante") or ""

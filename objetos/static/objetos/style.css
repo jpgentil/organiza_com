@@ -163,3 +163,59 @@ h3 { font-size: 1.05rem; margin: 0; }
 .lista-itens > div > div > label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
 .lista-itens > div > div > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .2rem .75rem; }
 .lista-itens div div div label { font-weight: 400; display: flex; gap: .45rem; align-items: center; }
+
+/* Páginas de entrega/devolução: fonte maior e campos mais confortáveis */
+.painel-entrega { max-width: 980px; margin: 0 auto; padding: 1.75rem; font-size: 1.125rem; }
+.painel-entrega h1 { font-size: 1.8rem; }
+.painel-entrega h2 { font-size: 1.3rem; margin-bottom: .9rem; }
+.painel-entrega .sub { font-size: 1.05rem; }
+.painel-entrega .formulario label, .painel-entrega .formulario .rotulo { font-size: 1.05rem; }
+.painel-entrega .formulario input:not([type=checkbox]),
+.painel-entrega .formulario select,
+.painel-entrega .formulario textarea { padding: .7rem .8rem; font-size: 1.05rem; }
+.painel-entrega .formulario small { font-size: .92rem; }
+.painel-entrega .btn { padding: .75rem 1.4rem; font-size: 1.1rem; }
+.formulario .campo[hidden] { display: none; }
+
+.secao { border-top: 1px solid var(--border); padding-top: 1.25rem; margin-top: 1.25rem; }
+.grade-campos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 1.25rem; }
+@media (max-width: 640px) {
+  .grade-campos { grid-template-columns: 1fr; }
+  .painel-entrega { padding: 1.1rem; }
+}
+
+.grupo-itens { border: 0; padding: 0; margin: 0 0 1.25rem; }
+.grupo-itens legend {
+  color: var(--muted); font-size: .9rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+  margin-bottom: .5rem;
+}
+.item {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: .7rem 1rem; margin-bottom: .5rem;
+  transition: border-color .15s, background .15s;
+}
+.item:has(input[type=checkbox]:checked) { border-color: var(--ok); background: var(--ok-bg); }
+.item.campo-erro { border-color: var(--busy); }
+.formulario .item-nome { display: flex; align-items: center; gap: .7rem; cursor: pointer; font-weight: 600; }
+.item-nome input { width: 1.4rem; height: 1.4rem; accent-color: var(--ok); flex: none; }
+.item-estado { display: none; grid-template-columns: minmax(180px, 1fr) 2fr; gap: .5rem 1rem; margin-top: .7rem; }
+.item:has(input[type=checkbox]:checked) .item-estado { display: grid; }
+.item-estado label { display: flex; flex-direction: column; gap: .25rem; }
+.formulario .item-estado label span { font-weight: 400; color: var(--muted); font-size: .95rem; }
+.item-estado textarea { min-height: 0; }
+.item-estado .erro { grid-column: 1 / -1; }
+@media (max-width: 640px) { .item-estado { grid-template-columns: 1fr; } }
+
+.barra-confirmar {
+  position: sticky; bottom: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+  gap: .75rem; margin: 1.5rem -1.75rem -1.75rem; padding: 1rem 1.75rem;
+  background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, .06);
+}
+#contador-itens { margin-right: auto; color: var(--muted); font-weight: 600; }
+@media (max-width: 640px) { .barra-confirmar { margin: 1.5rem -1.1rem -1.1rem; padding: .8rem 1.1rem; } }
+
+/* Estado dos itens */
+.estado-bom { background: var(--ok-bg); color: var(--ok); }
+.estado-ruim { background: #fff4e5; color: #a15c00; }
+.obs-estado { display: block; color: var(--muted); font-size: .85rem; margin-top: .15rem; }
+.estado-anterior { margin: 0 0 1rem; }

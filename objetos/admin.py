@@ -6,7 +6,10 @@ from .models import Destino, Kit, Objeto, Retirante, Utilizacao
 class UtilizacaoInline(admin.TabularInline):
     model = Utilizacao
     extra = 0
-    fields = ["solicitante", "retirado_por", "destino", "motivo", "retirado_em", "devolvido_em", "usuario", "devolucao_registrada_por"]
+    fields = [
+        "solicitante", "retirado_por", "retirado_por_nome", "destino", "motivo", "retirado_em", "estado_retirada",
+        "obs_retirada", "devolvido_em", "estado_devolucao", "obs_devolucao", "usuario", "devolucao_registrada_por",
+    ]
     ordering = ["-retirado_em"]
 
 
@@ -48,8 +51,11 @@ class KitAdmin(admin.ModelAdmin):
 
 @admin.register(Utilizacao)
 class UtilizacaoAdmin(admin.ModelAdmin):
-    list_display = ["objeto", "solicitante", "retirado_por", "destino", "motivo", "retirado_em", "devolvido_em", "usuario"]
-    list_filter = ["destino", "kit", "objeto__categoria", "objeto", "retirado_por"]
-    search_fields = ["objeto__nome", "solicitante", "retirado_por__nome", "usuario__username", "usuario__first_name", "motivo", "destino__nome"]
+    list_display = [
+        "objeto", "solicitante", "retirado_por", "retirado_por_nome", "destino", "motivo", "retirado_em",
+        "estado_retirada", "devolvido_em", "estado_devolucao", "usuario",
+    ]
+    list_filter = ["destino", "kit", "estado_retirada", "estado_devolucao", "objeto__categoria", "objeto", "retirado_por"]
+    search_fields = ["objeto__nome", "solicitante", "retirado_por__nome", "retirado_por_nome", "usuario__username", "usuario__first_name", "motivo", "destino__nome"]
     date_hierarchy = "retirado_em"
     list_select_related = ["objeto", "retirado_por", "destino", "usuario"]

@@ -3,9 +3,14 @@
 {% block title %}Devolver {{ objeto.nome }}{% endblock %}
 
 {% block content %}
-<div class="painel painel-estreito">
+<div class="painel painel-entrega painel-medio">
   <h1>Registrar devolução de “{{ objeto.nome }}”</h1>
   <p class="sub">Com {{ uso.quem_pegou }} desde {{ uso.retirado_em|date:"d/m/Y H:i" }} · Solicitante: {{ uso.solicitante }}</p>
+  {% if uso.estado_retirada %}
+    <p class="estado-anterior">
+      Estado na entrega: {% include "objetos/_estado.html" with estado=uso.estado_retirada rotulo=uso.get_estado_retirada_display obs=uso.obs_retirada %}
+    </p>
+  {% endif %}
   <form method="post" class="formulario">
     {% csrf_token %}
     {% include "objetos/_campos.html" %}

@@ -3,7 +3,7 @@
 {% block title %}Entregar {{ objeto.nome }}{% endblock %}
 
 {% block content %}
-<div class="painel painel-estreito">
+<div class="painel painel-entrega painel-medio">
   <h1>Registrar entrega de “{{ objeto.nome }}”</h1>
   <p class="sub">{{ objeto.get_categoria_display }}{% if objeto.patrimonio %} · Patrimônio {{ objeto.patrimonio }}{% endif %}</p>
   <form method="post" class="formulario">
@@ -15,4 +15,5 @@
     </div>
   </form>
 </div>
+{% include "objetos/_quem_pegou_outro.html" %}
 {% endblock %}

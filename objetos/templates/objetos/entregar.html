@@ -3,9 +3,9 @@
 {% block title %}{% if kit %}Entregar {{ kit.nome }}{% else %}Entregar itens{% endif %}{% endblock %}
 
 {% block content %}
-<div class="painel painel-medio">
+<div class="painel painel-entrega">
   <h1>{% if kit %}Entregar kit “{{ kit.nome }}”{% else %}Registrar entrega de itens{% endif %}</h1>
-  <p class="sub">Confira os itens marcados. Você pode marcar ou desmarcar qualquer item disponível antes de confirmar.</p>
+  <p class="sub">Marque os itens que vão sair e informe o estado de cada um. Depois preencha os dados da entrega.</p>
   {% if indisponiveis %}
     <div class="msg msg-error">
       <strong>Não disponíveis agora (ficam de fora):</strong>
@@ -14,13 +14,84 @@
       </ul>
     </div>
   {% endif %}
-  <form method="post" class="formulario">
+
+  <form method="post" class="formulario" id="form-entrega">
     {% csrf_token %}
-    {% include "objetos/_campos.html" %}
-    <div class="acoes">
+    {% if form.non_field_errors %}<div class="msg msg-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    {% for oculto in form.hidden_fields %}{{ oculto }}{% endfor %}
+
+    <section class="secao">
+      <h2>1. Itens e estado na entrega</h2>
+      {% for erro in form.objetos.errors %}<p class="erro">{{ erro }}</p>{% endfor %}
+      {% for categoria, itens in form.itens_por_categoria %}
+        <fieldset class="grupo-itens">
+          <legend>{{ categoria }}</legend>
+          {% for item in itens %}
+            <div class="item{% if item.estado.errors or item.obs.errors %} campo-erro{% endif %}">
+              <label class="item-nome">
+                <input type="checkbox" name="{{ form.objetos.html_name }}" value="{{ item.objeto.pk }}"{% if item.marcado %} checked{% endif %}>
+                {{ item.objeto.nome }}
+              </label>
+              <div class="item-estado">
+                <label>
+                  <span>Estado</span>
+                  {{ item.estado }}
+                </label>
+                <label>
+                  <span>Observação</span>
+                  {{ item.obs }}
+                </label>
+                {% for erro in item.estado.errors %}<small class="erro">{{ erro }}</small>{% endfor %}
+                {% for erro in item.obs.errors %}<small class="erro">{{ erro }}</small>{% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </fieldset>
+      {% empty %}
+        <p class="vazio">Nenhum item disponível no momento.</p>
+      {% endfor %}
+    </section>
+
+    <section class="secao">
+      <h2>2. Dados da entrega</h2>
+      <div class="grade-campos">
+        {% for campo in form.campos_entrega %}
+          <div class="campo{% if campo.errors %} campo-erro{% endif %}">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+            {% for erro in campo.errors %}<small class="erro">{{ erro }}</small>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      {% with campo=form.motivo %}
+        <div class="campo{% if campo.errors %} campo-erro{% endif %}">
+          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          <small>{{ campo.help_text }}</small>
+          {% for erro in campo.errors %}<small class="erro">{{ erro }}</small>{% endfor %}
+        </div>
+      {% endwith %}
+    </section>
+
+    <div class="barra-confirmar">
+      <span id="contador-itens"></span>
       <a class="btn btn-secundario" href="{% if kit %}{% url 'kits' %}{% else %}{% url 'quadro' %}{% endif %}">Cancelar</a>
       <button type="submit" class="btn btn-pegar">Confirmar entrega</button>
     </div>
   </form>
 </div>
+{% include "objetos/_quem_pegou_outro.html" %}
+<script>
+  (function () {
+    var form = document.getElementById("form-entrega");
+    var contador = document.getElementById("contador-itens");
+    function atualizar() {
+      var n = form.querySelectorAll('input[name="{{ form.objetos.html_name }}"]:checked').length;
+      contador.textContent = n === 1 ? "1 item marcado" : n + " itens marcados";
+    }
+    form.addEventListener("change", atualizar);
+    atualizar();
+  })();
+</script>
 {% endblock %}

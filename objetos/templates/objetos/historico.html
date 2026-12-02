@@ -24,7 +24,7 @@
   <div class="tabela-wrap">
     <table class="tabela">
       <thead>
-        <tr><th>Objeto</th><th>Solicitante</th><th>Quem pegou</th><th>Local/evento</th><th>Motivo</th><th>Retirado em</th><th>Devolvido em</th><th>Registrado por</th></tr>
+        <tr><th>Objeto</th><th>Solicitante</th><th>Quem pegou</th><th>Local/evento</th><th>Motivo</th><th>Retirado em</th><th>Estado na entrega</th><th>Devolvido em</th><th>Estado na devolução</th><th>Registrado por</th></tr>
       </thead>
       <tbody>
         {% for uso in pagina %}
@@ -35,14 +35,16 @@
             <td>{{ uso.destino.nome|default:"—" }}{% if uso.kit %} <span class="tag">{{ uso.kit.nome }}</span>{% endif %}</td>
             <td>{{ uso.motivo|default:"—" }}</td>
             <td>{{ uso.retirado_em|date:"d/m/Y H:i" }}</td>
+            <td>{% include "objetos/_estado.html" with estado=uso.estado_retirada rotulo=uso.get_estado_retirada_display obs=uso.obs_retirada %}</td>
             <td>{% if uso.devolvido_em %}{{ uso.devolvido_em|date:"d/m/Y H:i" }}{% else %}<span class="tag tag-uso">em uso</span>{% endif %}</td>
+            <td>{% include "objetos/_estado.html" with estado=uso.estado_devolucao rotulo=uso.get_estado_devolucao_display obs=uso.obs_devolucao %}</td>
             <td>
               {{ uso.usuario.get_full_name|default:uso.usuario.username }}
               {% with dev=uso.devolucao_registrada_por %}{% if dev and dev != uso.usuario %} / {{ dev.get_full_name|default:dev.username }}{% endif %}{% endwith %}
             </td>
           </tr>
         {% empty %}
-          <tr><td colspan="8" class="vazio">Nenhuma utilização registrada.</td></tr>
+          <tr><td colspan="10" class="vazio">Nenhuma utilização registrada.</td></tr>
         {% endfor %}
       </tbody>
     </table>

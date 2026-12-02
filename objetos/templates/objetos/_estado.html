@@ -1,0 +1,1 @@
+{% if estado %}<span class="tag {% if estado == 'bom' %}estado-bom{% else %}estado-ruim{% endif %}">{{ rotulo }}</span>{% if obs %} <small class="obs-estado">{{ obs }}</small>{% endif %}{% else %}—{% endif %}

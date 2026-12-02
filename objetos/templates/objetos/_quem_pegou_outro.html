@@ -1,0 +1,17 @@
+<script>
+  // Mostra “Nome de quem pegou” só quando “Quem pegou” é “Outro”.
+  (function () {
+    var select = document.getElementById("id_retirado_por");
+    var nome = document.getElementById("id_retirado_por_nome");
+    if (!select || !nome) return;
+    var campo = nome.closest(".campo");
+    function atualizar() {
+      var opcao = select.options[select.selectedIndex];
+      var outro = opcao && opcao.text.trim() === "Outro";
+      campo.hidden = !outro && !campo.classList.contains("campo-erro");
+      nome.required = outro;
+    }
+    select.addEventListener("change", atualizar);
+    atualizar();
+  })();
+</script>

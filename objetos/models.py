@@ -4,6 +4,13 @@ from django.db.models import Q
 from django.utils import timezone
 
 
+class Estado(models.TextChoices):
+    BOM = "bom", "Bom"
+    AVARIAS = "avarias", "Com avarias"
+    DEFEITO = "defeito", "Com defeito"
+    INCOMPLETO = "incompleto", "Incompleto"
+
+
 class Objeto(models.Model):
     class Categoria(models.TextChoices):
         CAMERA = "camera", "Câmera"
@@ -61,6 +68,8 @@ class Objeto(models.Model):
 
 
 class Retirante(models.Model):
+    OUTRO = "Outro"  # nome do retirante genérico; exige digitar quem pegou
+
     nome = models.CharField("nome", max_length=100, unique=True)
     ativo = models.BooleanField(
         "ativo", default=True, help_text="Desmarque para tirar o nome da lista sem apagar o histórico."
@@ -128,6 +137,9 @@ class Utilizacao(models.Model):
         related_name="utilizacoes",
         verbose_name="quem pegou",
     )
+    retirado_por_nome = models.CharField(
+        "nome de quem pegou", max_length=100, blank=True, help_text="Preenchido quando “Quem pegou” é “Outro”."
+    )
     destino = models.ForeignKey(
         Destino,
         on_delete=models.PROTECT,
@@ -139,6 +151,10 @@ class Utilizacao(models.Model):
         Kit, on_delete=models.SET_NULL, null=True, blank=True, related_name="utilizacoes", verbose_name="kit"
     )
     motivo = models.TextField("motivo", blank=True)
+    estado_retirada = models.CharField("estado na entrega", max_length=12, choices=Estado.choices, blank=True)
+    obs_retirada = models.TextField("observação na entrega", blank=True)
+    estado_devolucao = models.CharField("estado na devolução", max_length=12, choices=Estado.choices, blank=True)
+    obs_devolucao = models.TextField("observação na devolução", blank=True)
     retirado_em = models.DateTimeField("retirado em", default=timezone.now)
     devolvido_em = models.DateTimeField("devolvido em", null=True, blank=True)
     devolucao_registrada_por = models.ForeignKey(
@@ -169,6 +185,8 @@ class Utilizacao(models.Model):
     @property
     def quem_pegou(self):
         # Registros anteriores à lista de retirantes não têm retirado_por.
+        if self.retirado_por_nome:
+            return self.retirado_por_nome
         if self.retirado_por is not None:
             return self.retirado_por.nome
         return self.usuario.get_full_name() or self.usuario.username
